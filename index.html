@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时遇见地 · 外滩建筑漫步</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f4f4ed; color: #123e35; font: 15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif }
+  header, main, footer { width: min(1060px, 92%); margin: auto }
+  header, footer, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  header { padding: 34px 0 24px; letter-spacing: 1px }
+  header b { font-size: 20px }
+  em { color: #bf652d; font-style: normal }
+  a { color: inherit; text-underline-offset: 4px; font-size: 14px }
+  main { display: grid; grid-template-columns: 43fr 57fr; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 14px 50px #15342d0b }
+  aside { display: flex; flex-direction: column; justify-content: flex-end; padding: 42px; color: #fff;
+    background: linear-gradient(transparent 32%,#082c28e8),url("images/shanghai.jpg") 61% center/cover }
+  small { font: bold 11px/1.5 Arial,sans-serif; letter-spacing: 3px; color: #ffe0ab }
+  h1 { font-size: clamp(27px,3.4vw,42px); margin: 10px 0 4px; letter-spacing: 2px }
+  h2 { font-size: 24px; margin: 0 }
+  section { padding: clamp(22px,4vw,44px); min-width: 0 }
+  p, footer { color: #546b62; font-size: 13px; margin: 6px 0 18px }
+  footer { margin: auto; padding: 18px 0 30px; flex-wrap: wrap }
+  button { cursor: pointer; border: 1px solid #d9e1da; border-radius: 9px; min-height: 42px; padding: 0 2px; color: inherit; font: 600 14px Arial,sans-serif; background: white }
+  button:enabled:hover { border-color: #176451 }
+  button:focus-visible { outline: 3px solid #c96528; outline-offset: 2px }
+  button:disabled { background: #f4f4f1; color: #909491; border-color: transparent; text-decoration: line-through; cursor: default }
+  button[aria-pressed=true] { color: #fff; background: #115746; border-color: #115746 }
+  #lengths, #times { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 14px }
+  #times { grid-template-columns: repeat(6,1fr) }
+  .line { height: 12px; border-radius: 4px; overflow: hidden; background: #e2ede6; position: relative; margin-top: 24px }
+  .line i { position: absolute; height: 100%; background: repeating-linear-gradient(120deg,#c8c9c1 0 3px,#e3e3dc 3px 6px) }
+  .line .chosen { background: #d07739 }
+  .axis { font: 12px/2 monospace; color: #52685f; margin-bottom: 16px }
+  output { display: block; color: #115241; background: #eef5ef; padding: 15px 18px; border-radius: 12px; font-weight: bold; margin-top: 20px; font-variant-numeric: tabular-nums }
+  @media(max-width:800px) {
+    main { grid-template-columns: 1fr } header { padding: 16px 0 }
+    aside { padding: 24px; background-position: center 57%; box-shadow: inset 0 0 0 200px #062c295c }
+    h1 { margin: 4px 0 } h2 { font-size: 21px } #times { grid-template-columns: repeat(4,1fr) }
+  }
+  @media(max-width:370px) { #times { grid-template-columns: repeat(3,1fr) } section { padding: 16px } }
+</style>
+</head>
+<body>
+<header><b><em>✦</em> 时遇见地</b><a href="https://github.com/SHAAY191441990/shiyu#readme">项目介绍 ↗</a></header>
+<main>
+  <aside>
+    <small>SHANGHAI　/　THE BUND</small>
+    <h1>外滩建筑漫步</h1>
+    <span>上海 · 黄浦　从外白渡桥走到外滩钟楼</span>
+  </aside>
+  <section>
+    <h2>选一段空闲时间</h2>
+    <p>周六开放时间为 09:00–18:00。试试切换时长，看看哪些时段还能选。</p>
+    <div id="lengths" role="group" aria-label="漫步时长">
+      <button>60 分钟</button><button>90 分钟</button><button>120 分钟</button>
+    </div>
+    <div class="line" aria-hidden="true"></div>
+    <div class="row axis"><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+    <strong>开始时间</strong>
+    <p id="occupied"></p>
+    <div id="times" role="group" aria-label="开始时间" aria-describedby="occupied"></div>
+    <output aria-live="polite"></output>
+  </section>
+</main>
+<footer><span>SHIYU　/　档期交互示例</span><span>仅使用本地模拟数据，不会提交预约</span></footer>
+<script src="slots.js"></script>
+<script>
+  const busy = [['10:30', '11:30'], ['14:00', '16:00']]
+  const start = minutesOf('09:00'), end = minutesOf('18:00')
+  const bar = document.querySelector('.line')
+  const times = document.querySelector('#times')
+  const lengths = document.querySelectorAll('#lengths button')
+  document.querySelector('#occupied').textContent = '已约满　' + busy.map(pair => pair.join('–')).join('、')
+  function mark(from, to, name = '') {
+    const segment = document.createElement('i')
+    segment.className = name
+    segment.style.left = (from - start) / (end - start) * 100 + '%'
+    segment.style.width = (to - from) / (end - start) * 100 + '%'
+    bar.append(segment)
+  }
+  function render(duration, selected) {
+    const slots = daySlots(clock(start), clock(end), duration, busy)
+    if (!slots.some(s => s.available && s.start === selected)) selected = null
+    lengths.forEach(b => {
+      const value = parseInt(b.textContent, 10)
+      b.setAttribute('aria-pressed', value === duration)
+      b.onclick = () => render(value, selected)
+    })
+    bar.replaceChildren()
+    busy.forEach(([a, b]) => mark(minutesOf(a), minutesOf(b)))
+    if (selected !== null) mark(selected, selected + duration, 'chosen')
+    slots.forEach(({ start, available }, i) => {
+      const b = times.children[i] || document.createElement('button')
+      b.textContent = clock(start)
+      b.disabled = !available
+      b.setAttribute('aria-pressed', start === selected)
+      b.onclick = () => render(duration, start)
+      if (!b.parentNode) times.append(b)
+    })
+    document.querySelector('output').textContent = selected === null
+      ? '时长已调整，请重新选择开始时间。'
+      : '周六　' + clock(selected) + ' – ' + clock(selected + duration) + '　·　' + duration + ' 分钟'
+  }
+  render(90, minutesOf('12:30'))
+</script>
+</body>
+</html>
